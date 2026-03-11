@@ -1,0 +1,14 @@
+# Environment variables
+**/.env
+
+# Python
+**/__pycache__
+
+# Kalshi
+**/Kalshi-Bot.txt
+
+# Vercel
+**/.vercel
+
+# Dependencies
+**/node_modules
