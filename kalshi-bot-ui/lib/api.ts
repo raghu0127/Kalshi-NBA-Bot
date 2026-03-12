@@ -100,8 +100,8 @@ export async function getStatus(): Promise<StatusResponse> {
   return handleResponse<StatusResponse>(res)
 }
 
-export async function getMarkets(): Promise<MarketsResponse> {
-  const res = await fetch(`${BASE_URL}/api/markets`, {
+export async function getMarkets(sport: string = "nba"): Promise<MarketsResponse> {
+  const res = await fetch(`${BASE_URL}/api/markets?sport=${sport}`, {
     headers: authHeaders(),
     cache: "no-store",
   })
@@ -139,6 +139,15 @@ export async function stopBot(): Promise<void> {
   const res = await fetch(`${BASE_URL}/api/bot/stop`, {
     method: "POST",
     headers: authHeaders(),
+  })
+  await handleResponse<unknown>(res)
+}
+
+export async function addTickers(tickers: string[]): Promise<void> {
+  const res = await fetch(`${BASE_URL}/api/bot/add-tickers`, {
+    method: "POST",
+    headers: authHeaders(),
+    body: JSON.stringify({ tickers }),
   })
   await handleResponse<unknown>(res)
 }

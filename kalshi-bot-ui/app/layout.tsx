@@ -2,8 +2,8 @@ import type { Metadata } from "next"
 import "./globals.css"
 
 export const metadata: Metadata = {
-  title: "Kalshi Bot",
-  description: "Kalshi NBA Arbitrage Bot Dashboard",
+  title: "Kalshi Sports",
+  description: "Kalshi Sports Arbitrage Bot Dashboard",
 }
 
 export default function RootLayout({

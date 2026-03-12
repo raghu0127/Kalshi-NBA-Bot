@@ -8,6 +8,7 @@ import {
   getHistory,
   startBot,
   stopBot,
+  addTickers,
   type BotState,
   type Market,
   type Position,
@@ -517,6 +518,98 @@ function ConfigPanel({ markets, marketsLoading, onStart, starting }: ConfigPanel
 }
 
 // ---------------------------------------------------------------------------
+// Add games panel (hot-add while running)
+// ---------------------------------------------------------------------------
+
+interface AddGamesPanelProps {
+  markets: Market[]
+  marketsLoading: boolean
+  watchedTickers: Set<string>
+  onAdd: (tickers: string[]) => Promise<void>
+  onBack: () => void
+  adding: boolean
+}
+
+function AddGamesPanel({ markets, marketsLoading, watchedTickers, onAdd, onBack, adding }: AddGamesPanelProps) {
+  const [selectedTickers, setSelectedTickers] = useState<Set<string>>(new Set())
+
+  // Only show markets not already being watched
+  const availableMarkets = markets.filter((m) => !watchedTickers.has(m.ticker))
+
+  function toggleTicker(ticker: string) {
+    setSelectedTickers((prev) => {
+      const next = new Set(prev)
+      if (next.has(ticker)) next.delete(ticker)
+      else next.add(ticker)
+      return next
+    })
+  }
+
+  return (
+    <div className="bg-zinc-900 rounded-xl border border-zinc-800 p-6 flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-white">Add Games</h2>
+        <button
+          onClick={onBack}
+          className="text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+        >
+          Back to positions
+        </button>
+      </div>
+
+      {marketsLoading ? (
+        <div className="flex items-center gap-2 text-zinc-500 text-sm py-4">
+          <div className="w-4 h-4 border-2 border-zinc-600 border-t-emerald-400 rounded-full animate-spin" />
+          Loading markets...
+        </div>
+      ) : availableMarkets.length === 0 ? (
+        <p className="text-zinc-500 text-sm py-4">No additional markets available.</p>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
+          {availableMarkets.map((m) => (
+            <label
+              key={m.ticker}
+              className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                selectedTickers.has(m.ticker)
+                  ? "border-emerald-600 bg-emerald-950/30"
+                  : "border-zinc-800 bg-zinc-800/40 hover:border-zinc-600"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={selectedTickers.has(m.ticker)}
+                onChange={() => toggleTicker(m.ticker)}
+                className="mt-0.5 accent-emerald-500"
+              />
+              <div className="flex-1 min-w-0">
+                <div className="text-sm font-medium text-white truncate">{m.title || shortTicker(m.ticker)}</div>
+                <div className="text-xs text-zinc-500 mt-0.5">
+                  <span className="text-zinc-400">{m.ticker}</span>
+                  {m.yes_ask !== null && (
+                    <span className="ml-2">Yes <span className="text-yellow-400">{m.yes_ask}¢</span></span>
+                  )}
+                  {m.no_ask !== null && (
+                    <span className="ml-2">No <span className="text-blue-400">{m.no_ask}¢</span></span>
+                  )}
+                </div>
+              </div>
+            </label>
+          ))}
+        </div>
+      )}
+
+      <button
+        onClick={() => onAdd(Array.from(selectedTickers))}
+        disabled={selectedTickers.size === 0 || adding}
+        className="self-start px-6 py-2.5 rounded-lg font-semibold text-sm transition-colors bg-emerald-600 hover:bg-emerald-500 text-white disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        {adding ? "Adding..." : `Add ${selectedTickers.size} game${selectedTickers.size !== 1 ? "s" : ""}`}
+      </button>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------------------
 // Main page
 // ---------------------------------------------------------------------------
 
@@ -525,7 +618,9 @@ export default function Dashboard() {
 
   const [balanceCents, setBalanceCents] = useState<number | null>(null)
   const [balanceDollars, setBalanceDollars] = useState<number | null>(null)
-  const [markets, setMarkets] = useState<Market[]>([])
+  const [sport, setSport] = useState<"nba" | "tennis">("nba")
+  const [nbaMarkets, setNbaMarkets] = useState<Market[]>([])
+  const [tennisMarkets, setTennisMarkets] = useState<Market[]>([])
   const [marketsLoading, setMarketsLoading] = useState(false)
   const [trades, setTrades] = useState<Trade[]>([])
   const [tradesLoading, setTradesLoading] = useState(false)
@@ -534,9 +629,10 @@ export default function Dashboard() {
   const [error, setError] = useState<string | null>(null)
   const [showConfig, setShowConfig] = useState(false)
 
-  // Derived state: prefer websocket running flag, fall back to null
+  // Derived state
   const running = snapshot?.running ?? false
   const positions: Position[] = snapshot?.positions ?? []
+  const markets = sport === "nba" ? nbaMarkets : tennisMarkets
 
 
   // -------------------------------------------------------------------------
@@ -556,8 +652,9 @@ export default function Dashboard() {
   const fetchMarkets = useCallback(async () => {
     setMarketsLoading(true)
     try {
-      const data = await getMarkets()
-      setMarkets(data.markets)
+      const [nba, tennis] = await Promise.all([getMarkets("nba"), getMarkets("tennis")])
+      setNbaMarkets(nba.markets)
+      setTennisMarkets(tennis.markets)
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load markets")
     } finally {
@@ -620,6 +717,19 @@ export default function Dashboard() {
     }
   }
 
+  async function handleAddTickers(tickers: string[]) {
+    setError(null)
+    setStarting(true)
+    try {
+      await addTickers(tickers)
+      setShowConfig(false)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to add games")
+    } finally {
+      setStarting(false)
+    }
+  }
+
   async function handleStop() {
     setError(null)
     setStopping(true)
@@ -651,7 +761,7 @@ export default function Dashboard() {
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur-sm px-6 py-3 flex items-center gap-4">
         {/* Title */}
-        <h1 className="text-white font-bold text-lg shrink-0">Kalshi NBA Bot</h1>
+        <h1 className="text-white font-bold text-lg shrink-0">Kalshi Sports</h1>
 
         {/* Balance */}
         <div className="flex-1 flex justify-center">
@@ -714,24 +824,45 @@ export default function Dashboard() {
           </div>
         )}
 
-        {/* Config panel — when stopped, or when running and user chose to add a game */}
+        {/* Sport tabs — shown when config or add-games panel is visible */}
         {((!running && connected) || (running && showConfig)) && (
-          <div className="flex flex-col gap-3">
-            {running && (
+          <div className="flex gap-1 bg-zinc-900 rounded-lg p-1 self-start">
+            {(["nba", "tennis"] as const).map((s) => (
               <button
-                onClick={() => setShowConfig(false)}
-                className="self-start flex items-center gap-1.5 text-sm text-zinc-400 hover:text-zinc-200 transition-colors"
+                key={s}
+                onClick={() => setSport(s)}
+                className={`px-4 py-1.5 rounded-md text-sm font-medium transition-colors ${
+                  sport === s
+                    ? "bg-zinc-700 text-white"
+                    : "text-zinc-400 hover:text-zinc-200"
+                }`}
               >
-                ← Back to positions
+                {s === "nba" ? "NBA" : "Tennis"}
               </button>
-            )}
-            <ConfigPanel
-              markets={markets}
-              marketsLoading={marketsLoading}
-              onStart={handleStart}
-              starting={starting}
-            />
+            ))}
           </div>
+        )}
+
+        {/* Config panel — when stopped */}
+        {!running && connected && (
+          <ConfigPanel
+            markets={markets}
+            marketsLoading={marketsLoading}
+            onStart={handleStart}
+            starting={starting}
+          />
+        )}
+
+        {/* Add games panel — when running and user clicked "+ Add game" */}
+        {running && showConfig && (
+          <AddGamesPanel
+            markets={markets}
+            marketsLoading={marketsLoading}
+            watchedTickers={new Set(positions.map((p) => p.ticker))}
+            onAdd={handleAddTickers}
+            onBack={() => setShowConfig(false)}
+            adding={starting}
+          />
         )}
 
         {/* Active positions */}
@@ -742,7 +873,7 @@ export default function Dashboard() {
               <div className="flex items-center gap-4">
                 <span className="text-sm text-zinc-500">{positions.length} game{positions.length !== 1 ? "s" : ""}</span>
                 <button
-                  onClick={() => setShowConfig(true)}
+                  onClick={() => { fetchMarkets(); setShowConfig(true) }}
                   className="text-sm text-emerald-400 hover:text-emerald-300 transition-colors"
                 >
                   + Add game

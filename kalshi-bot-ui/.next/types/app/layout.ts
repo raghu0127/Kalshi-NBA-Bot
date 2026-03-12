@@ -1,4 +1,4 @@
-// File: /Users/raghu/Developer/Kalshi-API/kalshi-bot-ui/app/layout.tsx
+// File: /Users/raghu/Developer/Betting-Bot/kalshi-bot-ui/app/layout.tsx
 import * as entry from '../../../app/layout.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 

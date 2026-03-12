@@ -1,0 +1,42 @@
+{
+  "wager_per_game": 5.0,
+  "target_roi": 0.05,
+  "leg1_max_price": 40,
+  "watched_tickers": [
+    "KXNBAGAME-26MAR11MINLAC-LAC",
+    "KXNBAGAME-26MAR11HOUDEN-DEN",
+    "KXNBAGAME-26MAR11CHASAC-CHA"
+  ],
+  "positions": {
+    "KXNBAGAME-26MAR11HOUDEN-DEN": {
+      "market_ticker": "KXNBAGAME-26MAR11HOUDEN-DEN",
+      "state": "leg1_filled",
+      "leg1_side": "no",
+      "leg1_order_id": "8220f5d2-c37e-4177-a695-a68084c8e518",
+      "leg1_price_cents": 30,
+      "leg1_contracts": 10,
+      "leg2_order_id": null,
+      "leg2_price_cents": null
+    },
+    "KXNBAGAME-26MAR11MINLAC-LAC": {
+      "market_ticker": "KXNBAGAME-26MAR11MINLAC-LAC",
+      "state": "leg1_filled",
+      "leg1_side": "no",
+      "leg1_order_id": "3b8f6638-c648-43d7-bdf4-949d713af6e8",
+      "leg1_price_cents": 40,
+      "leg1_contracts": 10,
+      "leg2_order_id": null,
+      "leg2_price_cents": null
+    },
+    "KXNBAGAME-26MAR11CHASAC-CHA": {
+      "market_ticker": "KXNBAGAME-26MAR11CHASAC-CHA",
+      "state": "leg1_filled",
+      "leg1_side": "no",
+      "leg1_order_id": "2a5a1733-ea65-4ced-923c-310b55e36ea7",
+      "leg1_price_cents": 24,
+      "leg1_contracts": 5,
+      "leg2_order_id": null,
+      "leg2_price_cents": null
+    }
+  }
+}
